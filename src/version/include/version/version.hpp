@@ -16,6 +16,12 @@ extern const uint16_t project_version_patch;
 /// Full project's version (4.0.3-BETA+1035.PR111.B4)
 extern const char project_version_full[];
 
+/// Firmware version shown on the splash and version info screens.
+extern const char *const project_version_display;
+
+/// Firmware version shown on the home screen.
+extern const char *const project_version_display_short;
+
 /// Project's version suffix (-BETA+1035.PR111.B4)
 extern const char project_version_suffix[];
 

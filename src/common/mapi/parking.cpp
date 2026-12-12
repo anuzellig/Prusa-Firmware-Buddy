@@ -254,7 +254,6 @@ namespace {
     public:
         static constexpr feedRate_t fr_xy = NOZZLE_PARK_XY_FEEDRATE;
         static constexpr feedRate_t fr_z_toward_bed = NOZZLE_PARK_Z_FEEDRATE;
-        const feedRate_t fr_z_away_from_bed = HOMING_FEEDRATE_INVERTED_Z;
 
         ParkingExecutor(const ParkArgs &args, const float destination_z)
             : args_(args)
@@ -348,16 +347,15 @@ namespace {
         }
 
         /// Can apply retraction as well, depending on the PrintArgs
-        void move_z(float target) {
-            // Away from the bed there is nothing to hit, so lift at the homing speed; the approach stays slow
-            const feedRate_t fr = target > current_position.z ? fr_z_away_from_bed : fr_z_toward_bed;
-            move(current_position.xyz().with_z(target), fr);
+        void move_z_toward_bed(float target) {
+            move(current_position.xyz().with_z(target), fr_z_toward_bed);
         }
 
         /// Retracts the remaining distance, in case the retraction was not fully done during the standard moves
         void finalize_retraction() {
             if (remaining_distance_to_retract_mm_ > 0) {
                 mapi::extruder_move(-remaining_distance_to_retract_mm_, args_.evaluate_feedrate());
+                remaining_distance_to_retract_mm_ = 0;
             }
         }
 
@@ -500,6 +498,16 @@ void move_out_of_nozzle_cleaner_area() {
 }
 #endif
 
+void lift_z_to(float target_z) {
+    const float distance = std::min<float>(target_z, Z_MAX_POS) - current_position.z;
+    if (!(distance > 0)) {
+        return;
+    }
+
+    // The homing move stops at the Z max endstop and resyncs Z from the steppers.
+    do_homing_move(Z_AXIS, distance, HOMING_FEEDRATE_INVERTED_Z);
+}
+
 bool park(const ParkingPosition &parking_position, const ParkArgs &args) {
     const auto park_destination = parking_position.to_xyz_pos(current_position.xyz());
     const auto needs_homed = parking_position.axes_needing_homing();
@@ -511,13 +519,19 @@ bool park(const ParkingPosition &parking_position, const ParkArgs &args) {
         if (park_destination.z == current_position.z) {
             return true;
         }
-        if (axes_home_level.is_homed(Z_AXIS, AxisHomeLevel::imprecise)) {
-            p.move_z(park_destination.z);
-
-        } else if (needs_homed.z) {
+        const bool z_homed = axes_home_level.is_homed(Z_AXIS, AxisHomeLevel::imprecise);
+        if (!z_homed && needs_homed.z) {
             // The move requires homed Z axis, which we don't have
             // Don't allow XY moves without lifting
             return false;
+
+        } else if (park_destination.z > current_position.z) {
+            // The homing move handles Z only. Retract first to avoid oozing during the lift.
+            p.finalize_retraction();
+            lift_z_to(park_destination.z);
+
+        } else if (z_homed) {
+            p.move_z_toward_bed(park_destination.z);
 
         } else {
             do_homing_move(Z_AXIS, park_destination.z - current_position.z, HOMING_FEEDRATE_INVERTED_Z);

@@ -148,7 +148,7 @@ ParkingPosition apply_nozzle_cleaner_offset(const ParkingPosition &position);
 struct ParkArgs {
     static const ParkArgs default_args;
 
-    /// Distance to retract during parking - retraction is done in parallel with the parking moves
+    /// Distance to retract during parking. Retraction can overlap with parking moves.
     float retract_distance_mm = 0;
 
     /// Feedrate of the retraction
@@ -168,6 +168,11 @@ struct ParkArgs {
         return retract_fr_mm_s.has_value() ? retract_fr_mm_s.value() : buddy::standard_feedrates::current_extruder(buddy::standard_feedrates::Extruder::retract);
     }
 };
+
+/// Lifts Z toward target_z, capped at Z_MAX_POS, and stops at the physical end of the axis.
+/// This blocking move syncs Z with the steppers so a later move to the saved Z returns by the actual lift distance.
+/// Works with unhomed Z. Does nothing when the capped target is at or below the current Z.
+void lift_z_to(float target_z);
 
 /**
  * @brief Parks the toolhead at the specified position.

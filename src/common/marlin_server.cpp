@@ -1517,6 +1517,10 @@ void serial_print_start() {
     server.print_state = State::SerialPrintInit;
     print_state = {};
 }
+
+bool is_serial_printing() {
+    return server.print_state == State::SerialPrintInit || server.print_is_serial;
+}
 #endif
 
 void print_start(const char *filename, const GCodeReaderPosition &resume_pos, PreviewSkipIfAble skip_preview, ResetToolMapping reset_tool_mapping) {
@@ -3380,21 +3384,9 @@ static void lift_head() {
     }
 #endif
 
-    const float distance = std::min(target_z, Z_MAX_POS) - current_position.z;
-
     static_assert(Z_NOZZLE_PARK_POINT > 0);
 
-    if (axes_home_level.is_homed(Z_AXIS, AxisHomeLevel::imprecise)) {
-        // Do prepare_move_to, as it segments the move and thus allows better emergency_stop
-        destination = current_position;
-        destination.z += distance;
-        prepare_move_to(destination, HOMING_FEEDRATE_INVERTED_Z, {});
-        planner.synchronize();
-
-    } else {
-        // have to use HOMING_FEEDRATE, otherwise the stallguards might not trigger
-        do_homing_move(Z_AXIS, distance, HOMING_FEEDRATE_INVERTED_Z);
-    }
+    mapi::lift_z_to(target_z);
 }
 
 static void retract_and_lift() {

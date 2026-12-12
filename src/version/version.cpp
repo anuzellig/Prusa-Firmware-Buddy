@@ -10,6 +10,7 @@
 #include <option/enable_translation_ja.h>
 #include <option/enable_translation_pl.h>
 #include <option/enable_translation_uk.h>
+#include <printers.h>
 
 #define _STR(x) #x
 #define STR(x)  _STR(x)
@@ -23,6 +24,14 @@ constexpr const uint16_t project_version_minor = FW_VERSION_MINOR;
 constexpr const uint16_t project_version_patch = FW_VERSION_PATCH;
 
 const char project_version_full[] = STR(FW_VERSION_FULL);
+
+#if PRINTER_IS_PRUSA_XL()
+const char *const project_version_display = STR(FW_VERSION) "-custom";
+const char *const project_version_display_short = project_version_display;
+#else
+const char *const project_version_display = project_version_full;
+const char *const project_version_display_short = STR(FW_VERSION) STR(FW_VERSION_SUFFIX_SHORT);
+#endif
 
 const char project_version_suffix[] = STR(FW_VERSION_SUFFIX);
 

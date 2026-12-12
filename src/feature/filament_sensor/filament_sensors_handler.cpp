@@ -11,6 +11,7 @@
 #include <marlin_server.hpp>
 #include <common/marlin_vars.hpp>
 #include <bsod/bsod.h>
+#include <option/has_serial_print.h>
 #include <option/has_selftest.h>
 
 #include <option/has_toolchanger.h>
@@ -223,8 +224,12 @@ void FilamentSensors::process_events() {
         }
 
 #if HAS_CRASH_DETECTION()
-        if (crash_s.get_state() != Crash_s::PRINTING) {
-            // Only allow runouts in print and outside of crash recovery
+        // Serial prints leave crash detection off and never enter crash recovery.
+        if (crash_s.get_state() != Crash_s::PRINTING
+    #if HAS_SERIAL_PRINT()
+            && !marlin_server::is_serial_printing()
+    #endif
+        ) {
             return false;
         }
 #endif
