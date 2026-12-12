@@ -45,6 +45,10 @@ Build the firmware for MINI using a custom version of gcc-arm-none-eabi (availab
 python utils/build.py --preset mini --toolchain cmake/AnyGccArmNoneEabi.cmake --generator 'Unix Makefiles'
 ```
 
+#### XL and XL+ LCD version suffix
+
+Copy `lcd-version-suffix.txt.example` to `lcd-version-suffix.txt` in the repository root and edit its single line. Include the leading hyphen if you want one. The build uses `-custom` when the file is absent and shows just the version number when the file is empty.
+
 #### Windows 10 troubleshooting
 
 If you have python installed and in your PATH but still getting cmake error `Python3 not found.` Try running python and python3 from cmd. If one of it opens Microsoft Store instead of either opening python interpreter or complaining `'python3' is not recognized as an internal or external command,

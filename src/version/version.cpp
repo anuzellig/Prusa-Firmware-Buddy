@@ -1,4 +1,5 @@
 #include <version/version.hpp>
+#include "lcd_version_suffix.h"
 
 #include <cstring>
 #include <option/bootloader.h>
@@ -26,7 +27,7 @@ constexpr const uint16_t project_version_patch = FW_VERSION_PATCH;
 const char project_version_full[] = STR(FW_VERSION_FULL);
 
 #if PRINTER_IS_PRUSA_XL()
-const char *const project_version_display = STR(FW_VERSION) "-custom";
+const char *const project_version_display = STR(FW_VERSION) FW_LCD_VERSION_SUFFIX;
 const char *const project_version_display_short = project_version_display;
 #else
 const char *const project_version_display = project_version_full;
